@@ -1,12 +1,12 @@
 // Thermal Puzzle — Bimetallic Mechanics
 
 const MATERIALS = {
-  invar:    { name: "Invar (36% Ni-Fe)", alpha: 1.2e-6,  E: 141e9, color: "#94a3b8" },
-  steel:    { name: "Carbon Steel",      alpha: 12.0e-6, E: 200e9, color: "#64748b" },
-  nickel:   { name: "Nickel",            alpha: 13.4e-6, E: 200e9, color: "#cbd5e1" },
-  copper:   { name: "Copper",            alpha: 16.5e-6, E: 117e9, color: "#d97706" },
-  brass:    { name: "Brass",             alpha: 19.0e-6, E: 100e9, color: "#eab308" },
-  aluminum: { name: "Aluminum",          alpha: 23.1e-6, E: 69e9,  color: "#e2e8f0" },
+  invar:    { name: "Invar (36% Ni-Fe)", alpha: 1.2e-6,  E: 141e9, maxTemp: 300, color: "#94a3b8" },
+  steel:    { name: "Carbon Steel",      alpha: 12.0e-6, E: 200e9, maxTemp: 350, color: "#64748b" },
+  nickel:   { name: "Nickel",            alpha: 13.4e-6, E: 200e9, maxTemp: 350, color: "#cbd5e1" },
+  copper:   { name: "Copper",            alpha: 16.5e-6, E: 117e9, maxTemp: 280, color: "#d97706" },
+  brass:    { name: "Brass",             alpha: 19.0e-6, E: 100e9, maxTemp: 250, color: "#eab308" },
+  aluminum: { name: "Aluminum",          alpha: 23.1e-6, E: 69e9,  maxTemp: 220, color: "#e2e8f0" },
 };
 
 const T0 = 20;
@@ -106,8 +106,8 @@ function populateSelects() {
 function updateMaterialInfo() {
   const top = MATERIALS[state.topMat];
   const bot = MATERIALS[state.bottomMat];
-  infoTop.textContent = `α₁ = ${(top.alpha * 1e6).toFixed(1)}×10⁻⁶/K | E₁ = ${(top.E / 1e9).toFixed(0)} GPa`;
-  infoBottom.textContent = `α₂ = ${(bot.alpha * 1e6).toFixed(1)}×10⁻⁶/K | E₂ = ${(bot.E / 1e9).toFixed(0)} GPa`;
+  infoTop.textContent = `α₁ = ${(top.alpha * 1e6).toFixed(1)}×10⁻⁶/K | E₁ = ${(top.E / 1e9).toFixed(0)} GPa | Max: ${top.maxTemp} °C`;
+  infoBottom.textContent = `α₂ = ${(bot.alpha * 1e6).toFixed(1)}×10⁻⁶/K | E₂ = ${(bot.E / 1e9).toFixed(0)} GPa | Max: ${bot.maxTemp} °C`;
 }
 
 function renderLevelBar() {
@@ -234,6 +234,8 @@ function render() {
   const segments = 60;
   const topMat = MATERIALS[state.topMat];
   const botMat = MATERIALS[state.bottomMat];
+  const topOver = state.T > topMat.maxTemp;
+  const botOver = state.T > botMat.maxTemp;
 
   ctx.beginPath();
   for (let i = 0; i <= segments; i++) {
@@ -245,7 +247,7 @@ function render() {
     ctx.lineTo(p.x, p.y);
   }
   ctx.closePath();
-  ctx.fillStyle = topMat.color;
+  ctx.fillStyle = topOver ? "#ef4444" : topMat.color;
   ctx.fill();
 
   ctx.beginPath();
@@ -258,8 +260,17 @@ function render() {
     ctx.lineTo(p.x, p.y);
   }
   ctx.closePath();
-  ctx.fillStyle = botMat.color;
+  ctx.fillStyle = botOver ? "#ef4444" : botMat.color;
   ctx.fill();
+
+  // Check heat threshold
+  if (state.testing && !state.crashed && (topOver || botOver)) {
+    state.crashed = true;
+    state.testing = false;
+    const failedMat = topOver ? topMat : botMat;
+    statusBanner.className = "status-banner fail";
+    statusBanner.textContent = `🔥 Overheated! ${failedMat.name} exceeded its ${failedMat.maxTemp} °C heat threshold.`;
+  }
 
   // Check obstacle collision
   if (state.testing && !state.crashed) {
