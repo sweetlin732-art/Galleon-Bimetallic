@@ -117,6 +117,7 @@ const state = {
   testing: false,
   crashed: false,
   time: 0,
+  actions: 0,
 };
 
 const canvas = document.getElementById("puzzle-canvas");
@@ -143,6 +144,12 @@ const valAlign = document.getElementById("val-align");
 
 const btnTest = document.getElementById("btn-test");
 const btnReset = document.getElementById("btn-reset");
+const hudActions = document.getElementById("hud-actions");
+
+function recordAction() {
+  state.actions += 1;
+  hudActions.textContent = `Actions: ${state.actions}`;
+}
 
 function populateSelects() {
   for (const [key, mat] of Object.entries(MATERIALS)) {
@@ -179,6 +186,8 @@ function selectLevel(idx) {
   state.testing = false;
   state.crashed = false;
   state.T = T0;
+  state.actions = 0;
+  hudActions.textContent = "Actions: 0";
   statusBanner.className = "status-banner";
   statusBanner.textContent = "";
   const lvl = LEVELS[idx];
@@ -419,24 +428,28 @@ function animate() {
 matTopSelect.addEventListener("change", (e) => {
   state.topMat = e.target.value;
   updateMaterialInfo();
+  recordAction();
   if (!state.testing) render();
 });
 
 matBottomSelect.addEventListener("change", (e) => {
   state.bottomMat = e.target.value;
   updateMaterialInfo();
+  recordAction();
   if (!state.testing) render();
 });
 
 lengthSlider.addEventListener("input", (e) => {
   state.lengthMm = Number(e.target.value);
   lengthDisplay.textContent = `${state.lengthMm} mm`;
+  recordAction();
   if (!state.testing) render();
 });
 
 thickSlider.addEventListener("input", (e) => {
   state.thickMm = Number(e.target.value);
   thickDisplay.textContent = `${state.thickMm.toFixed(1)} mm`;
+  recordAction();
   if (!state.testing) render();
 });
 
@@ -444,6 +457,7 @@ btnTest.addEventListener("click", () => {
   state.T = T0;
   state.crashed = false;
   state.testing = true;
+  recordAction();
   statusBanner.className = "status-banner";
   statusBanner.textContent = "";
 });
