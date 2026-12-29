@@ -18,6 +18,8 @@ const state = {
   lengthMm: 120,
   thickMm: 1.0,
   thermostat: false,
+  latchEnabled: false,
+  latched: false,
   cycling: false,
   cycleDir: 1,
 };
@@ -38,6 +40,9 @@ const thickSlider = document.getElementById("thick-slider");
 const thickDisplay = document.getElementById("thick-display");
 const thermostatToggle = document.getElementById("thermostat-toggle");
 const thermostatReadout = document.getElementById("thermostat-readout");
+const latchGroup = document.getElementById("latch-group");
+const latchToggle = document.getElementById("latch-toggle");
+const btnUnlatch = document.getElementById("btn-unlatch");
 
 const valDt = document.getElementById("val-dt");
 const valKappa = document.getElementById("val-kappa");
@@ -239,12 +244,17 @@ function render() {
     ctx.restore();
   }
 
-  // Thermostat contact
+  // Thermostat contact & circuit latch
   if (state.thermostat) {
     const contactX = originX + Lpx;
     const contactY = originY - 45;
     const dist = Math.hypot(tip.x - contactX, tip.y - contactY);
-    const closed = dist < 14 || tip.y <= contactY;
+    const touching = dist < 14 || tip.y <= contactY;
+
+    if (touching && state.latchEnabled) {
+      state.latched = true;
+    }
+    const closed = touching || (state.latchEnabled && state.latched);
 
     ctx.fillStyle = closed ? "#22c55e" : "#ef4444";
     ctx.beginPath();
@@ -256,10 +266,16 @@ function render() {
 
     ctx.fillStyle = "#94a3b8";
     ctx.font = "12px sans-serif";
-    ctx.fillText("Contact", contactX + 12, contactY + 4);
+    ctx.fillText(state.latched ? "Contact (LATCHED)" : "Contact", contactX + 12, contactY + 4);
 
-    valCircuit.textContent = closed ? "CLOSED (ON)" : "OPEN (OFF)";
-    valCircuit.style.color = closed ? "#22c55e" : "#ef4444";
+    if (state.latched && !touching) {
+      valCircuit.textContent = "LATCHED (ON)";
+      valCircuit.style.color = "#f59e0b";
+    } else {
+      valCircuit.textContent = closed ? "CLOSED (ON)" : "OPEN (OFF)";
+      valCircuit.style.color = closed ? "#22c55e" : "#ef4444";
+    }
+    btnUnlatch.style.display = state.latched ? "block" : "none";
   }
 
   // Temperature badge on canvas
@@ -302,6 +318,19 @@ thickSlider.addEventListener("input", (e) => {
 thermostatToggle.addEventListener("change", (e) => {
   state.thermostat = e.target.checked;
   thermostatReadout.style.display = state.thermostat ? "flex" : "none";
+  latchGroup.style.display = state.thermostat ? "block" : "none";
+  if (!state.thermostat) state.latched = false;
+  render();
+});
+
+latchToggle.addEventListener("change", (e) => {
+  state.latchEnabled = e.target.checked;
+  if (!state.latchEnabled) state.latched = false;
+  render();
+});
+
+btnUnlatch.addEventListener("click", () => {
+  state.latched = false;
   render();
 });
 
