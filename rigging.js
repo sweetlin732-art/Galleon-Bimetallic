@@ -1,0 +1,228 @@
+// Rigging System — Bimetallic Actuator + Pushrod + Pivoted Lever Kinematics
+
+const T0 = 20;
+const PX_PER_METER = 3200;
+const ORIGIN_X = 100;
+const ORIGIN_Y = 300;
+
+// Fixed Invar/Brass actuator for rigging demo
+const ACTUATOR = {
+  alpha1: 1.2e-6,
+  alpha2: 19.0e-6,
+  E1: 141e9,
+  E2: 100e9,
+  L: 0.12,
+  t: 0.001,
+};
+
+const state = {
+  T: 20,
+  pivotRatio: 0.35,
+  rodMm: 90,
+  leverMm: 140,
+  cycling: false,
+  cycleDir: 1,
+};
+
+const canvas = document.getElementById("rig-canvas");
+const ctx = canvas.getContext("2d");
+
+const tempSlider = document.getElementById("temp-slider");
+const tempDisplay = document.getElementById("temp-display");
+const pivotSlider = document.getElementById("pivot-slider");
+const pivotDisplay = document.getElementById("pivot-display");
+const rodSlider = document.getElementById("rod-slider");
+const rodDisplay = document.getElementById("rod-display");
+const leverSlider = document.getElementById("lever-slider");
+const leverDisplay = document.getElementById("lever-display");
+
+const valTemp = document.getElementById("val-temp");
+const valAngle = document.getElementById("val-angle");
+const valMa = document.getElementById("val-ma");
+const valStroke = document.getElementById("val-stroke");
+const btnCycle = document.getElementById("btn-cycle");
+
+function computeCurvature(T) {
+  const dT = T - T0;
+  const h = ACTUATOR.t * 2;
+  const m = 1;
+  const n = ACTUATOR.E1 / ACTUATOR.E2;
+  const num = 6 * (ACTUATOR.alpha2 - ACTUATOR.alpha1) * dT * Math.pow(1 + m, 2);
+  const den = h * (3 * Math.pow(1 + m, 2) + (1 + m * n) * (m * m + 1 / (m * n)));
+  return num / den;
+}
+
+function getStripTip(kappa) {
+  if (Math.abs(kappa) < 1e-6) {
+    return { x: ORIGIN_X + ACTUATOR.L * PX_PER_METER, y: ORIGIN_Y };
+  }
+  const R = 1 / kappa;
+  const theta = ACTUATOR.L * kappa;
+  const cx = R * Math.sin(theta);
+  const cy = R * (1 - Math.cos(theta));
+  return {
+    x: ORIGIN_X + cx * PX_PER_METER,
+    y: ORIGIN_Y - cy * PX_PER_METER,
+  };
+}
+
+function drawGrid() {
+  ctx.strokeStyle = "#181d27";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += 30) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += 30) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+}
+
+function drawJoint(x, y, color = "#e2e8f0") {
+  ctx.beginPath();
+  ctx.arc(x, y, 6, 0, Math.PI * 2);
+  ctx.fillStyle = "#1e293b";
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawGrid();
+
+  const kappa = computeCurvature(state.T);
+  const tip = getStripTip(kappa);
+
+  // Draw clamped mount
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(ORIGIN_X - 24, ORIGIN_Y - 40, 24, 80);
+
+  // Draw bimetallic strip
+  const segments = 50;
+  ctx.beginPath();
+  for (let i = 0; i <= segments; i++) {
+    const s = (i / segments) * ACTUATOR.L;
+    let px, py;
+    if (Math.abs(kappa) < 1e-6) {
+      px = ORIGIN_X + s * PX_PER_METER;
+      py = ORIGIN_Y;
+    } else {
+      const R = 1 / kappa;
+      const th = s * kappa;
+      px = ORIGIN_X + R * Math.sin(th) * PX_PER_METER;
+      py = ORIGIN_Y - R * (1 - Math.cos(th)) * PX_PER_METER;
+    }
+    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = "#eab308";
+  ctx.lineWidth = 8;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  // Rigging geometry:
+  // Pivot is fixed above the strip tip
+  const leverPx = state.leverMm * 1e-3 * PX_PER_METER;
+  const inputArmPx = leverPx * state.pivotRatio;
+  const outputArmPx = leverPx * (1 - state.pivotRatio);
+
+  const pivotX = ORIGIN_X + ACTUATOR.L * PX_PER_METER + inputArmPx * 0.6;
+  const pivotY = ORIGIN_Y - 120;
+
+  // Approximate lever angle from tip vertical displacement
+  const tipDispPx = ORIGIN_Y - tip.y;
+  const angleRad = Math.atan2(tipDispPx, inputArmPx);
+  const clampedAngle = Math.max(-0.7, Math.min(0.7, angleRad));
+
+  // Input joint on lever (left of pivot)
+  const inX = pivotX - Math.cos(clampedAngle) * inputArmPx;
+  const inY = pivotY - Math.sin(clampedAngle) * inputArmPx;
+
+  // Output joint on lever (right of pivot)
+  const outX = pivotX + Math.cos(clampedAngle) * outputArmPx;
+  const outY = pivotY + Math.sin(clampedAngle) * outputArmPx;
+
+  // Draw Pushrod connecting strip tip to lever input joint
+  ctx.beginPath();
+  ctx.moveTo(tip.x, tip.y);
+  ctx.lineTo(inX, inY);
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Draw Lever Arm
+  ctx.beginPath();
+  ctx.moveTo(inX, inY);
+  ctx.lineTo(outX, outY);
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  // Draw fixed pivot bracket
+  ctx.fillStyle = "#475569";
+  ctx.beginPath();
+  ctx.moveTo(pivotX - 12, pivotY - 24);
+  ctx.lineTo(pivotX + 12, pivotY - 24);
+  ctx.lineTo(pivotX, pivotY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Joints
+  drawJoint(tip.x, tip.y, "#eab308");
+  drawJoint(inX, inY, "#38bdf8");
+  drawJoint(pivotX, pivotY, "#f8fafc");
+  drawJoint(outX, outY, "#22c55e");
+
+  // Update readouts
+  valTemp.textContent = `${Math.round(state.T)} °C`;
+  valAngle.textContent = `${((clampedAngle * 180) / Math.PI).toFixed(1)}°`;
+  const ma = (1 - state.pivotRatio) / state.pivotRatio;
+  valMa.textContent = `${ma.toFixed(2)}×`;
+  const strokeMm = ((outY - pivotY) / PX_PER_METER) * 1000;
+  valStroke.textContent = `${strokeMm >= 0 ? "+" : ""}${strokeMm.toFixed(2)} mm`;
+}
+
+tempSlider.addEventListener("input", (e) => {
+  state.T = Number(e.target.value);
+  tempDisplay.textContent = `${state.T} °C`;
+  render();
+});
+
+pivotSlider.addEventListener("input", (e) => {
+  state.pivotRatio = Number(e.target.value);
+  pivotDisplay.textContent = state.pivotRatio.toFixed(2);
+  render();
+});
+
+rodSlider.addEventListener("input", (e) => {
+  state.rodMm = Number(e.target.value);
+  rodDisplay.textContent = `${state.rodMm} mm`;
+  render();
+});
+
+leverSlider.addEventListener("input", (e) => {
+  state.leverMm = Number(e.target.value);
+  leverDisplay.textContent = `${state.leverMm} mm`;
+  render();
+});
+
+btnCycle.addEventListener("click", () => {
+  state.cycling = !state.cycling;
+  btnCycle.textContent = state.cycling ? "⏸ Pause" : "▶ Cycle Temp";
+});
+
+function animate() {
+  if (state.cycling) {
+    state.T += state.cycleDir * 1.5;
+    if (state.T >= 280) { state.T = 280; state.cycleDir = -1; }
+    else if (state.T <= -50) { state.T = -50; state.cycleDir = 1; }
+    tempSlider.value = Math.round(state.T);
+    tempDisplay.textContent = `${Math.round(state.T)} °C`;
+    render();
+  }
+  requestAnimationFrame(animate);
+}
+
+render();
+animate();

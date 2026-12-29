@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rigging System — Bimetallic Mechanics</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>Rigging System</h1>
+        <p class="subtitle">Articulated linkage &amp; actuator rigging driven by bimetallic thermal bending</p>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="btn" style="text-decoration: none;">🔬 Simulator</a>
+        <a href="puzzle.html" class="btn" style="text-decoration: none;">🧩 Thermal Puzzle</a>
+        <button id="btn-cycle" class="btn btn-primary">▶ Cycle Temp</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="viewport-card">
+        <canvas id="rig-canvas" width="840" height="460"></canvas>
+        <div class="readouts">
+          <div class="readout">
+            <span class="label">Temperature</span>
+            <span class="value" id="val-temp">20 °C</span>
+          </div>
+          <div class="readout">
+            <span class="label">Lever Angle</span>
+            <span class="value" id="val-angle">0.0°</span>
+          </div>
+          <div class="readout">
+            <span class="label">Mechanical Advantage</span>
+            <span class="value" id="val-ma">1.00×</span>
+          </div>
+          <div class="readout">
+            <span class="label">Output Stroke</span>
+            <span class="value" id="val-stroke">0.00 mm</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="controls-card">
+        <h2>Rigging Parameters</h2>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="temp-slider">Temperature (T)</label>
+            <span class="mono" id="temp-display">20 °C</span>
+          </div>
+          <input type="range" id="temp-slider" min="-50" max="280" step="1" value="20" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="pivot-slider">Lever Pivot Ratio</label>
+            <span class="mono" id="pivot-display">0.35</span>
+          </div>
+          <input type="range" id="pivot-slider" min="0.15" max="0.85" step="0.05" value="0.35" />
+          <div class="range-labels">
+            <span>High Force</span>
+            <span>Balanced</span>
+            <span>High Stroke</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="rod-slider">Pushrod Length</label>
+            <span class="mono" id="rod-display">90 mm</span>
+          </div>
+          <input type="range" id="rod-slider" min="60" max="140" step="5" value="90" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="lever-slider">Lever Arm Length</label>
+            <span class="mono" id="lever-display">140 mm</span>
+          </div>
+          <input type="range" id="lever-slider" min="80" max="200" step="5" value="140" />
+        </div>
+
+        <div class="formula-box">
+          <div class="formula-title">Rigging Kinematics</div>
+          <code>Strip Tip → Pushrod (L_rod) → Pivoted Lever Arm (θ) → Output End-Effector</code>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="rigging.js"></script>
+</body>
+</html>
