@@ -55,6 +55,18 @@ const LEVELS = [
     hint: "A gentle bend at 95 °C—tune thickness and material pair carefully.",
     obstacles: [{ xMm: 120, yMm: -15, wMm: 12, hMm: 22 }],
   },
+  {
+    id: 5,
+    name: "Level 5: Mechanical Lock",
+    targetTemp: 185,
+    targetXmm: 115,
+    targetYmm: 22,
+    radiusPx: 11,
+    lockAngleDeg: 22,
+    lockTolDeg: 8,
+    hint: "Engage the mechanical lock at 185 °C: tip must enter the slot within ±8° of 22°.",
+    obstacles: [],
+  },
 ];
 
 const state = {
@@ -89,6 +101,7 @@ const valTemp = document.getElementById("val-temp");
 const valTargetTemp = document.getElementById("val-target-temp");
 const valDeflection = document.getElementById("val-deflection");
 const valDist = document.getElementById("val-dist");
+const valAlign = document.getElementById("val-align");
 
 const btnTest = document.getElementById("btn-test");
 const btnReset = document.getElementById("btn-reset");
@@ -216,7 +229,11 @@ function render() {
 
   const tip = getPoint(phys.L, 0, phys.kappa);
   const distPx = Math.hypot(tip.x - tx, tip.y - ty);
-  const inTarget = distPx <= lvl.radiusPx;
+  const tipAngleDeg = ((phys.L * phys.kappa) * 180) / Math.PI;
+  const hasLock = typeof lvl.lockAngleDeg === "number";
+  const angleDiff = hasLock ? Math.abs(tipAngleDeg - lvl.lockAngleDeg) : 0;
+  const aligned = !hasLock || angleDiff <= lvl.lockTolDeg;
+  const inTarget = distPx <= lvl.radiusPx && aligned;
 
   ctx.beginPath();
   ctx.arc(tx, ty, lvl.radiusPx, 0, Math.PI * 2);
@@ -225,6 +242,21 @@ function render() {
   ctx.strokeStyle = inTarget ? "#22c55e" : "#38bdf8";
   ctx.lineWidth = 2;
   ctx.stroke();
+
+  if (hasLock) {
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate((-lvl.lockAngleDeg * Math.PI) / 180);
+    ctx.strokeStyle = aligned ? "#22c55e" : "#f59e0b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-14, -7);
+    ctx.lineTo(14, -7);
+    ctx.moveTo(-14, 7);
+    ctx.lineTo(14, 7);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "12px sans-serif";
@@ -305,6 +337,7 @@ function render() {
   const deflMm = ((ORIGIN_Y - tip.y) / PX_PER_METER) * 1000;
   valDeflection.textContent = `${deflMm >= 0 ? "+" : ""}${deflMm.toFixed(2)} mm`;
   valDist.textContent = `${((distPx / PX_PER_METER) * 1000).toFixed(1)} mm`;
+  valAlign.textContent = hasLock ? `${tipAngleDeg.toFixed(1)}° / ${lvl.lockAngleDeg}°` : "N/A";
 
   return { inTarget };
 }
