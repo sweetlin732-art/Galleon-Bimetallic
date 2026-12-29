@@ -47,6 +47,7 @@ const valAngle = document.getElementById("val-angle");
 const valMa = document.getElementById("val-ma");
 const valStroke = document.getElementById("val-stroke");
 const valLoad = document.getElementById("val-load");
+const valPlate = document.getElementById("val-plate");
 const btnCycle = document.getElementById("btn-cycle");
 
 function computeCurvature(T) {
@@ -186,12 +187,23 @@ function render() {
   drawJoint(pivotX, pivotY, "#f8fafc");
   drawJoint(outX, outY, "#22c55e");
 
+  // Draw Pressure Plate below the output joint & check ballast contact
+  const plateY = 395;
+  const plateX = outX;
+  const plateW = 70;
+  let platePressed = false;
+
   // Draw Cannon Ballast hanging from output joint along gravity vector
   if (state.ballastKg > 0) {
     const ropeLen = 55;
     const ballR = 8 + state.ballastKg * 0.55;
     const ballX = outX + gx * ropeLen;
-    const ballY = outY + gy * ropeLen;
+    let ballY = outY + gy * ropeLen;
+
+    if (ballY + ballR >= plateY) {
+      ballY = plateY - ballR;
+      platePressed = true;
+    }
 
     ctx.beginPath();
     ctx.moveTo(outX, outY);
@@ -216,6 +228,22 @@ function render() {
     ctx.fillText(`${state.ballastKg}kg`, ballX, ballY + 4);
     ctx.textAlign = "left";
   }
+
+  // Render Pressure Plate & Ballast Mechanism linkage
+  ctx.fillStyle = platePressed ? "#22c55e" : "#475569";
+  ctx.fillRect(plateX - plateW / 2, platePressed ? plateY + 3 : plateY, plateW, 8);
+  ctx.strokeStyle = platePressed ? "#4ade80" : "#64748b";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(plateX - plateW / 2, platePressed ? plateY + 3 : plateY, plateW, 8);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(platePressed ? "PLATE PRESSED (MECH ON)" : "PRESSURE PLATE", plateX, plateY + 24);
+  ctx.textAlign = "left";
+
+  valPlate.textContent = platePressed ? "PRESSED (ON)" : "IDLE";
+  valPlate.style.color = platePressed ? "#22c55e" : "#94a3b8";
 
   // Draw Gravity Vector indicator in top-right corner
   const gCenterX = canvas.width - 55;
