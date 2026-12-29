@@ -118,6 +118,8 @@ const state = {
   crashed: false,
   time: 0,
   actions: 0,
+  winAnim: 0,
+  winParticles: [],
 };
 
 const canvas = document.getElementById("puzzle-canvas");
@@ -149,6 +151,37 @@ const hudActions = document.getElementById("hud-actions");
 function recordAction() {
   state.actions += 1;
   hudActions.textContent = `Actions: ${state.actions}`;
+}
+
+function playMechanicalWinSound() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ac.currentTime;
+    // Mechanical latch click
+    const click = ac.createOscillator();
+    const clickGain = ac.createGain();
+    click.type = "triangle";
+    click.frequency.setValueAtTime(240, now);
+    click.frequency.exponentialRampToValueAtTime(80, now + 0.06);
+    clickGain.gain.setValueAtTime(0.25, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    click.connect(clickGain).connect(ac.destination);
+    click.start(now);
+    click.stop(now + 0.07);
+
+    // Resonant metallic chime
+    [523.25, 659.25].forEach((freq, idx) => {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + 0.08 + idx * 0.07);
+      g.gain.setValueAtTime(0.18, now + 0.08 + idx * 0.07);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.55 + idx * 0.07);
+      osc.connect(g).connect(ac.destination);
+      osc.start(now + 0.08 + idx * 0.07);
+      osc.stop(now + 0.6 + idx * 0.07);
+    });
+  } catch (_) {}
 }
 
 function populateSelects() {
@@ -391,7 +424,24 @@ function render() {
   valDist.textContent = `${((distPx / PX_PER_METER) * 1000).toFixed(1)} mm`;
   valAlign.textContent = hasLock ? `${tipAngleDeg.toFixed(1)}° / ${lvl.lockAngleDeg}°` : "N/A";
 
-  return { inTarget };
+  // Level completion shockwave & particles
+  if (state.winAnim > 0) {
+    const r = lvl.radiusPx + (1 - state.winAnim) * 65;
+    ctx.beginPath();
+    ctx.arc(tx, ty, r, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(34, 197, 94, ${state.winAnim})`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    for (const p of state.winParticles) {
+      ctx.fillStyle = `rgba(74, 222, 128, ${p.life})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  return { inTarget, tx, ty };
 }
 
 function animate() {
@@ -407,10 +457,19 @@ function animate() {
     if (done) {
       state.T = lvl.targetTemp;
       state.testing = false;
-      const { inTarget } = render();
+      const { inTarget, tx, ty } = render();
       if (!state.crashed) {
         if (inTarget) {
           state.solved.add(lvl.id);
+          state.winAnim = 1.0;
+          state.winParticles = Array.from({ length: 16 }, () => ({
+            x: tx,
+            y: ty,
+            vx: (Math.random() - 0.5) * 5,
+            vy: (Math.random() - 0.5) * 5,
+            life: 1.0,
+          }));
+          playMechanicalWinSound();
           renderLevelBar();
           statusBanner.className = "status-banner win";
           statusBanner.textContent = `✅ Level ${lvl.id} Solved! Circuit closed at ${lvl.targetTemp} °C.`;
@@ -422,7 +481,15 @@ function animate() {
     } else {
       render();
     }
-  } else if (hasMoving) {
+  } else if (hasMoving || state.winAnim > 0) {
+    if (state.winAnim > 0) {
+      state.winAnim = Math.max(0, state.winAnim - 0.02);
+      for (const p of state.winParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life = Math.max(0, p.life - 0.025);
+      }
+    }
     render();
   }
   requestAnimationFrame(animate);
