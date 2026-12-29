@@ -48,6 +48,7 @@ const valDt = document.getElementById("val-dt");
 const valKappa = document.getElementById("val-kappa");
 const valRadius = document.getElementById("val-radius");
 const valDeflection = document.getElementById("val-deflection");
+const valAngle = document.getElementById("val-angle");
 const valCircuit = document.getElementById("val-circuit");
 
 const btnCycle = document.getElementById("btn-cycle");
@@ -117,6 +118,9 @@ function updateReadouts(phys) {
 
   const deflMm = phys.tipY * 1000;
   valDeflection.textContent = `${deflMm >= 0 ? "+" : ""}${deflMm.toFixed(2)} mm`;
+
+  const angleDeg = ((phys.L * phys.kappa) * 180) / Math.PI;
+  valAngle.textContent = `${angleDeg >= 0 ? "+" : ""}${angleDeg.toFixed(1)}°`;
 }
 
 function drawGrid() {
