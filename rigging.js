@@ -26,6 +26,8 @@ const state = {
   cycleDir: 1,
   shiftWarnTimer: 0,
   shiftTargetDeg: 0,
+  failTimer: 0,
+  sparks: [],
 };
 
 const canvas = document.getElementById("rig-canvas");
@@ -99,6 +101,11 @@ function drawJoint(x, y, color = "#e2e8f0") {
 
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  if (state.failTimer > 0) {
+    const mag = state.failTimer * 8;
+    ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+  }
   if (typeof drawSunkenGalleonBg === "function") {
     drawSunkenGalleonBg(ctx, canvas.width, canvas.height, performance.now() * 0.001);
   }
@@ -192,6 +199,12 @@ function render() {
   drawJoint(pivotX, pivotY, "#f8fafc");
   drawJoint(outX, outY, "#22c55e");
 
+  // Draw Circuit Mechanism box to the right of the pressure plate
+  const mechX = 690;
+  const mechY = 365;
+  const mechW = 46;
+  const mechH = 34;
+
   // Draw Pressure Plate below the output joint & check ballast contact
   const plateY = 395;
   const plateX = outX;
@@ -208,6 +221,24 @@ function render() {
     if (ballY + ballR >= plateY) {
       ballY = plateY - ballR;
       platePressed = true;
+    }
+
+    // Check collision with Circuit Mechanism
+    const hitMech =
+      ballX + ballR > mechX &&
+      ballX - ballR < mechX + mechW &&
+      ballY + ballR > mechY &&
+      ballY - ballR < mechY + mechH;
+
+    if (hitMech && state.failTimer <= 0) {
+      state.failTimer = 1.2;
+      state.sparks = Array.from({ length: 18 }, () => ({
+        x: mechX + mechW / 2,
+        y: mechY + mechH / 2,
+        vx: (Math.random() - 0.5) * 6,
+        vy: (Math.random() - 0.7) * 6,
+        life: 1.0,
+      }));
     }
 
     ctx.beginPath();
@@ -249,6 +280,34 @@ function render() {
 
   valPlate.textContent = platePressed ? "PRESSED (ON)" : "IDLE";
   valPlate.style.color = platePressed ? "#22c55e" : "#94a3b8";
+
+  // Render Circuit Mechanism & Failure Sparks
+  ctx.fillStyle = state.failTimer > 0 ? "rgba(239, 68, 68, 0.35)" : "#1e293b";
+  ctx.fillRect(mechX, mechY, mechW, mechH);
+  ctx.strokeStyle = state.failTimer > 0 ? "#ef4444" : "#38bdf8";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(mechX, mechY, mechW, mechH);
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "10px ui-monospace, monospace";
+  ctx.fillText("CIRCUIT", mechX + 3, mechY + 21);
+
+  for (const s of state.sparks) {
+    ctx.fillStyle = `rgba(251, 191, 36, ${s.life})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (state.failTimer > 0) {
+    ctx.fillStyle = "rgba(239, 68, 68, 0.2)";
+    ctx.fillRect(16, 56, 320, 30);
+    ctx.strokeStyle = "#ef4444";
+    ctx.strokeRect(16, 56, 320, 30);
+    ctx.fillStyle = "#f87171";
+    ctx.font = "600 12px ui-monospace, monospace";
+    ctx.fillText("💥 CIRCUIT SMASHED BY BALLAST!", 26, 75);
+  }
+  ctx.restore();
 
   // Draw Gravity Vector indicator in top-right corner
   const gCenterX = canvas.width - 55;
@@ -370,6 +429,16 @@ function animate() {
     else if (state.T <= -50) { state.T = -50; state.cycleDir = 1; }
     tempSlider.value = Math.round(state.T);
     tempDisplay.textContent = `${Math.round(state.T)} °C`;
+    dirty = true;
+  }
+  if (state.failTimer > 0) {
+    state.failTimer = Math.max(0, state.failTimer - 0.016);
+    for (const s of state.sparks) {
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vy += 0.2;
+      s.life = Math.max(0, s.life - 0.025);
+    }
     dirty = true;
   }
   if (dirty) render();
