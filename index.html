@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bimetallic Mechanics — Thermal Bending Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>Bimetallic Mechanics</h1>
+        <p class="subtitle">Timoshenko thermal-elastic curvature &amp; deflection simulator</p>
+      </div>
+      <div class="header-actions">
+        <a href="puzzle.html" class="btn" style="text-decoration: none;">🧩 Thermal Puzzle</a>
+        <button id="btn-cycle" class="btn btn-primary">▶ Cycle Temp</button>
+        <button id="btn-reset" class="btn">Reset</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="viewport-card">
+        <canvas id="sim-canvas" width="840" height="460"></canvas>
+        <div class="readouts">
+          <div class="readout">
+            <span class="label">ΔT (T − T₀)</span>
+            <span class="value" id="val-dt">0.0 °C</span>
+          </div>
+          <div class="readout">
+            <span class="label">Curvature (κ)</span>
+            <span class="value" id="val-kappa">0.000 m⁻¹</span>
+          </div>
+          <div class="readout">
+            <span class="label">Radius (R)</span>
+            <span class="value" id="val-radius">∞</span>
+          </div>
+          <div class="readout">
+            <span class="label">Tip Deflection (δ)</span>
+            <span class="value" id="val-deflection">0.00 mm</span>
+          </div>
+          <div class="readout" id="thermostat-readout" style="display: none;">
+            <span class="label">Circuit</span>
+            <span class="value" id="val-circuit">OPEN</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="controls-card">
+        <h2>Parameters</h2>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="temp-slider">Temperature (T)</label>
+            <span class="mono" id="temp-display">20 °C</span>
+          </div>
+          <input type="range" id="temp-slider" min="-50" max="300" step="1" value="20" />
+          <div class="range-labels">
+            <span>-50 °C</span>
+            <span>T₀ = 20 °C</span>
+            <span>300 °C</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="mat-top">Top Layer Material</label>
+          <select id="mat-top"></select>
+          <div class="mat-info" id="info-top"></div>
+        </div>
+
+        <div class="control-group">
+          <label for="mat-bottom">Bottom Layer Material</label>
+          <select id="mat-bottom"></select>
+          <div class="mat-info" id="info-bottom"></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="length-slider">Strip Length (L)</label>
+            <span class="mono" id="length-display">120 mm</span>
+          </div>
+          <input type="range" id="length-slider" min="40" max="200" step="5" value="120" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="thick-slider">Layer Thickness (t₁ = t₂)</label>
+            <span class="mono" id="thick-display">1.0 mm</span>
+          </div>
+          <input type="range" id="thick-slider" min="0.2" max="3.0" step="0.1" value="1.0" />
+        </div>
+
+        <div class="control-group toggle-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="thermostat-toggle" />
+            <span>Enable Thermostat Contact</span>
+          </label>
+        </div>
+
+        <div class="formula-box">
+          <div class="formula-title">Timoshenko Equation</div>
+          <code>κ = 6(α₂−α₁)ΔT(1+m)² / [h(3(1+m)² + (1+mn)(m² + 1/mn))]</code>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
