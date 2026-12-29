@@ -17,20 +17,20 @@ const LEVELS = [
   {
     id: 1,
     title: "Level 1: Boiler Contact",
-    hint: "Heat to 150 °C and bend upward to close the boiler circuit.",
+    hint: "Goal: Heat to 150 °C and bend UPWARD into the circle. Beginner Tip: Try Invar (Top) + Brass (Bottom) at 120 mm.",
     targetTemp: 150,
-    targetXmm: 118,
-    targetYmm: 14,
-    radiusPx: 18,
+    targetXmm: 116,
+    targetYmm: 16,
+    radiusPx: 24,
   },
   {
     id: 2,
     title: "Level 2: Cryo Valve",
-    hint: "Cool to -40 °C and bend downward to seal the cryo valve.",
+    hint: "Goal: Cool to -40 °C and bend DOWNWARD into the circle. Beginner Tip: Try Brass (Top) + Invar (Bottom) at 120 mm.",
     targetTemp: -40,
-    targetXmm: 135,
-    targetYmm: -12,
-    radiusPx: 18,
+    targetXmm: 120,
+    targetYmm: -10,
+    radiusPx: 24,
   },
 ];
 
