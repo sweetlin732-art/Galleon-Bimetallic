@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Split-Lane Puzzles — Bimetallic Mechanics</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .lane-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .lane-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .lane-box h3 {
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+    .status-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      display: none;
+    }
+    .status-banner.win {
+      display: block;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid #22c55e;
+      color: #4ade80;
+    }
+    .status-banner.fail {
+      display: block;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid #ef4444;
+      color: #f87171;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>Split-Lane Thermal Puzzles</h1>
+        <p class="subtitle">Two independent thermal mechanisms operating in parallel lanes</p>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="btn" style="text-decoration: none;">🔬 Simulator</a>
+        <a href="puzzle.html" class="btn" style="text-decoration: none;">🧩 Single Puzzle</a>
+        <button id="btn-test" class="btn btn-primary">🔥 Run Dual-Lane Test</button>
+        <button id="btn-reset" class="btn">Reset</button>
+      </div>
+    </header>
+
+    <div class="level-bar" id="level-bar" style="display:flex; gap:8px; margin-bottom:14px;"></div>
+
+    <main class="main">
+      <section class="viewport-card">
+        <canvas id="split-canvas" width="840" height="460"></canvas>
+        <div id="status-banner" class="status-banner"></div>
+        <div class="readouts">
+          <div class="readout">
+            <span class="label">Lane A Temp</span>
+            <span class="value" id="val-ta">20 °C</span>
+          </div>
+          <div class="readout">
+            <span class="label">Lane A Status</span>
+            <span class="value" id="val-sa">READY</span>
+          </div>
+          <div class="readout">
+            <span class="label">Lane B Temp</span>
+            <span class="value" id="val-tb">20 °C</span>
+          </div>
+          <div class="readout">
+            <span class="label">Lane B Status</span>
+            <span class="value" id="val-sb">READY</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="controls-card">
+        <h2>Independent Lane Controls</h2>
+        <div id="objective-box" style="font-size:0.85rem; margin-bottom:12px; color:var(--muted);"></div>
+
+        <div class="lane-grid">
+          <div class="lane-box">
+            <h3>Lane A (Top)</h3>
+            <div class="control-group">
+              <label for="a-top">Top Material</label>
+              <select id="a-top"></select>
+            </div>
+            <div class="control-group">
+              <label for="a-bot">Bottom Material</label>
+              <select id="a-bot"></select>
+            </div>
+            <div class="control-group">
+              <div class="control-header">
+                <label for="a-len">Length</label>
+                <span class="mono" id="a-len-val">120 mm</span>
+              </div>
+              <input type="range" id="a-len" min="60" max="170" step="5" value="120" />
+            </div>
+          </div>
+
+          <div class="lane-box">
+            <h3>Lane B (Bottom)</h3>
+            <div class="control-group">
+              <label for="b-top">Top Material</label>
+              <select id="b-top"></select>
+            </div>
+            <div class="control-group">
+              <label for="b-bot">Bottom Material</label>
+              <select id="b-bot"></select>
+            </div>
+            <div class="control-group">
+              <div class="control-header">
+                <label for="b-len">Length</label>
+                <span class="mono" id="b-len-val">120 mm</span>
+              </div>
+              <input type="range" id="b-len" min="60" max="170" step="5" value="120" />
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="split-puzzle.js"></script>
+</body>
+</html>
