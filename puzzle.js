@@ -77,6 +77,33 @@ const LEVELS = [
     hint: "Time your thermal test to slip past the oscillating barrier!",
     obstacles: [{ xMm: 85, yMm: 10, wMm: 12, hMm: 26, ampMm: 24, speed: 2.2 }],
   },
+  {
+    id: 7,
+    name: "Level 7: Cryo Keyhole",
+    targetTemp: -45,
+    targetXmm: 125,
+    targetYmm: -18,
+    radiusPx: 10,
+    lockAngleDeg: -18,
+    lockTolDeg: 6,
+    hint: "Cool to -45 °C and align within ±6° of -18° while clearing the cryo baffle.",
+    obstacles: [{ xMm: 75, yMm: -2, wMm: 12, hMm: 20 }],
+  },
+  {
+    id: 8,
+    name: "Level 8: Master Gauntlet",
+    targetTemp: 235,
+    targetXmm: 108,
+    targetYmm: 30,
+    radiusPx: 9,
+    lockAngleDeg: 30,
+    lockTolDeg: 5,
+    hint: "235 °C, ±5° lock alignment, moving gate, and heat-threshold danger!",
+    obstacles: [
+      { xMm: 65, yMm: 18, wMm: 10, hMm: 22, ampMm: 20, speed: 2.6 },
+      { xMm: 95, yMm: 42, wMm: 12, hMm: 24 },
+    ],
+  },
 ];
 
 const state = {
