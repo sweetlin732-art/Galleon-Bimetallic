@@ -67,6 +67,16 @@ const LEVELS = [
     hint: "Engage the mechanical lock at 185 °C: tip must enter the slot within ±8° of 22°.",
     obstacles: [],
   },
+  {
+    id: 6,
+    name: "Level 6: Moving Gate",
+    targetTemp: 190,
+    targetXmm: 130,
+    targetYmm: 20,
+    radiusPx: 16,
+    hint: "Time your thermal test to slip past the oscillating barrier!",
+    obstacles: [{ xMm: 85, yMm: 10, wMm: 12, hMm: 26, ampMm: 24, speed: 2.2 }],
+  },
 ];
 
 const state = {
@@ -79,6 +89,7 @@ const state = {
   thickMm: 1.0,
   testing: false,
   crashed: false,
+  time: 0,
 };
 
 const canvas = document.getElementById("puzzle-canvas");
@@ -210,10 +221,11 @@ function render() {
   ctx.lineWidth = 2;
   ctx.strokeRect(ORIGIN_X - 28, ORIGIN_Y - 55, 28, 110);
 
-  // Obstacles
+  // Obstacles (static or oscillating)
   for (const obs of lvl.obstacles) {
+    const offsetMm = obs.ampMm ? Math.sin(state.time * (obs.speed || 2)) * obs.ampMm : 0;
     const ox = ORIGIN_X + obs.xMm * 1e-3 * PX_PER_METER;
-    const oy = ORIGIN_Y - obs.yMm * 1e-3 * PX_PER_METER;
+    const oy = ORIGIN_Y - (obs.yMm + offsetMm) * 1e-3 * PX_PER_METER;
     const ow = obs.wMm * 1e-3 * PX_PER_METER;
     const oh = obs.hMm * 1e-3 * PX_PER_METER;
     ctx.fillStyle = "rgba(239, 68, 68, 0.25)";
@@ -319,8 +331,9 @@ function render() {
   // Check obstacle collision
   if (state.testing && !state.crashed) {
     for (const obs of lvl.obstacles) {
+      const offsetMm = obs.ampMm ? Math.sin(state.time * (obs.speed || 2)) * obs.ampMm : 0;
       const ox = ORIGIN_X + obs.xMm * 1e-3 * PX_PER_METER;
-      const oy = ORIGIN_Y - obs.yMm * 1e-3 * PX_PER_METER;
+      const oy = ORIGIN_Y - (obs.yMm + offsetMm) * 1e-3 * PX_PER_METER;
       const ow = obs.wMm * 1e-3 * PX_PER_METER;
       const oh = obs.hMm * 1e-3 * PX_PER_METER;
       if (tip.x >= ox && tip.x <= ox + ow && tip.y >= oy && tip.y <= oy + oh) {
@@ -343,8 +356,11 @@ function render() {
 }
 
 function animate() {
+  state.time += 0.016;
+  const lvl = LEVELS[state.levelIdx];
+  const hasMoving = lvl.obstacles.some((o) => o.ampMm);
+
   if (state.testing) {
-    const lvl = LEVELS[state.levelIdx];
     const dir = lvl.targetTemp >= T0 ? 1 : -1;
     state.T += dir * 2.0;
 
@@ -367,6 +383,8 @@ function animate() {
     } else {
       render();
     }
+  } else if (hasMoving) {
+    render();
   }
   requestAnimationFrame(animate);
 }
