@@ -21,6 +21,7 @@ const state = {
   rodMm: 90,
   leverMm: 140,
   ballastKg: 5,
+  gravityDeg: 0,
   cycling: false,
   cycleDir: 1,
 };
@@ -38,6 +39,8 @@ const leverSlider = document.getElementById("lever-slider");
 const leverDisplay = document.getElementById("lever-display");
 const ballastSlider = document.getElementById("ballast-slider");
 const ballastDisplay = document.getElementById("ballast-display");
+const gravitySlider = document.getElementById("gravity-slider");
+const gravityDisplay = document.getElementById("gravity-display");
 
 const valTemp = document.getElementById("val-temp");
 const valAngle = document.getElementById("val-angle");
@@ -133,9 +136,13 @@ function render() {
   const pivotX = ORIGIN_X + ACTUATOR.L * PX_PER_METER + inputArmPx * 0.6;
   const pivotY = ORIGIN_Y - 120;
 
-  // Approximate lever angle from tip vertical displacement, counteracted by cannon ballast sag
+  // Approximate lever angle from tip vertical displacement, counteracted by gravity-rotated cannon ballast
+  const gRad = (state.gravityDeg * Math.PI) / 180;
+  const gx = Math.sin(gRad);
+  const gy = Math.cos(gRad);
+
   const tipDispPx = ORIGIN_Y - tip.y;
-  const sagPx = state.ballastKg * (1 - state.pivotRatio) * 1.4;
+  const sagPx = state.ballastKg * (1 - state.pivotRatio) * 1.4 * gy;
   const angleRad = Math.atan2(tipDispPx - sagPx, inputArmPx);
   const clampedAngle = Math.max(-0.7, Math.min(0.7, angleRad));
 
@@ -179,15 +186,16 @@ function render() {
   drawJoint(pivotX, pivotY, "#f8fafc");
   drawJoint(outX, outY, "#22c55e");
 
-  // Draw Cannon Ballast hanging from output joint
+  // Draw Cannon Ballast hanging from output joint along gravity vector
   if (state.ballastKg > 0) {
     const ropeLen = 55;
     const ballR = 8 + state.ballastKg * 0.55;
-    const ballY = outY + ropeLen;
+    const ballX = outX + gx * ropeLen;
+    const ballY = outY + gy * ropeLen;
 
     ctx.beginPath();
     ctx.moveTo(outX, outY);
-    ctx.lineTo(outX, ballY - ballR);
+    ctx.lineTo(ballX - gx * ballR, ballY - gy * ballR);
     ctx.strokeStyle = "#94a3b8";
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 3]);
@@ -195,7 +203,7 @@ function render() {
     ctx.setLineDash([]);
 
     ctx.beginPath();
-    ctx.arc(outX, ballY, ballR, 0, Math.PI * 2);
+    ctx.arc(ballX, ballY, ballR, 0, Math.PI * 2);
     ctx.fillStyle = "#334155";
     ctx.fill();
     ctx.strokeStyle = "#64748b";
@@ -205,9 +213,34 @@ function render() {
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "11px ui-monospace, monospace";
     ctx.textAlign = "center";
-    ctx.fillText(`${state.ballastKg}kg`, outX, ballY + 4);
+    ctx.fillText(`${state.ballastKg}kg`, ballX, ballY + 4);
     ctx.textAlign = "left";
   }
+
+  // Draw Gravity Vector indicator in top-right corner
+  const gCenterX = canvas.width - 55;
+  const gCenterY = 55;
+  const gLen = 24;
+  ctx.beginPath();
+  ctx.arc(gCenterX, gCenterY, 32, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(30, 41, 59, 0.7)";
+  ctx.fill();
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(gCenterX, gCenterY);
+  ctx.lineTo(gCenterX + gx * gLen, gCenterY + gy * gLen);
+  ctx.strokeStyle = "#f97316";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = "#f97316";
+  ctx.font = "11px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(`g (${state.gravityDeg}°)`, gCenterX, gCenterY + 46);
+  ctx.textAlign = "left";
 
   // Update readouts
   valTemp.textContent = `${Math.round(state.T)} °C`;
@@ -246,6 +279,12 @@ leverSlider.addEventListener("input", (e) => {
 ballastSlider.addEventListener("input", (e) => {
   state.ballastKg = Number(e.target.value);
   ballastDisplay.textContent = `${state.ballastKg} kg`;
+  render();
+});
+
+gravitySlider.addEventListener("input", (e) => {
+  state.gravityDeg = Number(e.target.value);
+  gravityDisplay.textContent = `${state.gravityDeg}°`;
   render();
 });
 
