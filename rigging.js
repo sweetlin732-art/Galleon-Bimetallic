@@ -24,6 +24,8 @@ const state = {
   gravityDeg: 0,
   cycling: false,
   cycleDir: 1,
+  shiftWarnTimer: 0,
+  shiftTargetDeg: 0,
 };
 
 const canvas = document.getElementById("rig-canvas");
@@ -270,6 +272,27 @@ function render() {
   ctx.fillText(`g (${state.gravityDeg}°)`, gCenterX, gCenterY + 46);
   ctx.textAlign = "left";
 
+  // Gravity rotation warning indicator
+  if (state.shiftWarnTimer > 0) {
+    ctx.save();
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(gCenterX, gCenterY, 38, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "rgba(245, 158, 11, 0.18)";
+    ctx.fillRect(16, 16, 320, 32);
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(16, 16, 320, 32);
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "600 12px ui-monospace, monospace";
+    ctx.fillText(`⚠️ GRAVITY SHIFT IN ${state.shiftWarnTimer.toFixed(1)}s → ${state.shiftTargetDeg}°`, 26, 36);
+  }
+
   // Update readouts
   valTemp.textContent = `${Math.round(state.T)} °C`;
   valAngle.textContent = `${((clampedAngle * 180) / Math.PI).toFixed(1)}°`;
@@ -321,15 +344,32 @@ btnCycle.addEventListener("click", () => {
   btnCycle.textContent = state.cycling ? "⏸ Pause" : "▶ Cycle Temp";
 });
 
+document.getElementById("btn-shift").addEventListener("click", () => {
+  state.shiftTargetDeg = state.gravityDeg === 45 ? -45 : 45;
+  state.shiftWarnTimer = 2.0;
+  render();
+});
+
 function animate() {
+  let dirty = false;
+  if (state.shiftWarnTimer > 0) {
+    state.shiftWarnTimer = Math.max(0, state.shiftWarnTimer - 0.016);
+    if (state.shiftWarnTimer === 0) {
+      state.gravityDeg = state.shiftTargetDeg;
+      gravitySlider.value = state.gravityDeg;
+      gravityDisplay.textContent = `${state.gravityDeg}°`;
+    }
+    dirty = true;
+  }
   if (state.cycling) {
     state.T += state.cycleDir * 1.5;
     if (state.T >= 280) { state.T = 280; state.cycleDir = -1; }
     else if (state.T <= -50) { state.T = -50; state.cycleDir = 1; }
     tempSlider.value = Math.round(state.T);
     tempDisplay.textContent = `${Math.round(state.T)} °C`;
-    render();
+    dirty = true;
   }
+  if (dirty) render();
   requestAnimationFrame(animate);
 }
 
