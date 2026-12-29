@@ -176,6 +176,8 @@ function render() {
   const segments = 60;
   const topMat = MATERIALS[state.topMat];
   const botMat = MATERIALS[state.bottomMat];
+  const topOver = state.T > topMat.maxTemp;
+  const botOver = state.T > botMat.maxTemp;
 
   function getPoint(s, offsetY) {
     // s in [0, L], offsetY perpendicular to centerline (+ is up in canvas? no, -Y is up)
@@ -209,8 +211,14 @@ function render() {
     ctx.lineTo(p.x, p.y);
   }
   ctx.closePath();
-  ctx.fillStyle = topMat.color;
+  ctx.save();
+  if (topOver) {
+    ctx.shadowColor = "#ff4500";
+    ctx.shadowBlur = 18;
+  }
+  ctx.fillStyle = topOver ? "#ef4444" : topMat.color;
   ctx.fill();
+  ctx.restore();
   ctx.strokeStyle = "#0f172a";
   ctx.lineWidth = 1;
   ctx.stroke();
@@ -226,8 +234,14 @@ function render() {
     ctx.lineTo(p.x, p.y);
   }
   ctx.closePath();
-  ctx.fillStyle = botMat.color;
+  ctx.save();
+  if (botOver) {
+    ctx.shadowColor = "#ff4500";
+    ctx.shadowBlur = 18;
+  }
+  ctx.fillStyle = botOver ? "#ef4444" : botMat.color;
   ctx.fill();
+  ctx.restore();
   ctx.strokeStyle = "#0f172a";
   ctx.lineWidth = 1;
   ctx.stroke();

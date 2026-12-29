@@ -35,6 +35,7 @@ const state = {
   levelIdx: 0,
   solved: new Set(),
   testing: false,
+  masterLatched: false,
   laneA: { T: T0, top: "invar", bot: "brass", lenMm: 120, hit: false, over: false },
   laneB: { T: T0, top: "brass", bot: "invar", lenMm: 120, hit: false, over: false },
 };
@@ -59,6 +60,7 @@ const valTa = document.getElementById("val-ta");
 const valSa = document.getElementById("val-sa");
 const valTb = document.getElementById("val-tb");
 const valSb = document.getElementById("val-sb");
+const valMaster = document.getElementById("val-master");
 
 function populate() {
   for (const [k, m] of Object.entries(MATERIALS)) {
@@ -85,6 +87,7 @@ function renderLevelBar() {
 function selectLevel(idx) {
   state.levelIdx = idx;
   state.testing = false;
+  state.masterLatched = false;
   state.laneA.T = T0;
   state.laneB.T = T0;
   state.laneA.hit = false;
@@ -152,6 +155,11 @@ function drawLane(lane, target, originY, label) {
   ctx.stroke();
 
   // Strip
+  ctx.save();
+  if (over) {
+    ctx.shadowColor = "#ff4500";
+    ctx.shadowBlur = 18;
+  }
   ctx.beginPath();
   for (let i = 0; i <= 40; i++) {
     const p = getTip((i / 40) * L, kappa, originY);
@@ -161,6 +169,7 @@ function drawLane(lane, target, originY, label) {
   ctx.lineWidth = 7;
   ctx.lineCap = "round";
   ctx.stroke();
+  ctx.restore();
 }
 
 function render() {
@@ -179,10 +188,16 @@ function render() {
   drawLane(state.laneA, lvl.laneA, LANE_A_Y, "LANE A");
   drawLane(state.laneB, lvl.laneB, LANE_B_Y, "LANE B");
 
+  if (state.laneA.hit && state.laneB.hit && !state.laneA.over && !state.laneB.over) {
+    state.masterLatched = true;
+  }
+
   valTa.textContent = `${Math.round(state.laneA.T)} °C`;
   valTb.textContent = `${Math.round(state.laneB.T)} °C`;
-  valSa.textContent = state.laneA.over ? "OVERHEAT" : state.laneA.hit ? "LOCKED" : "OPEN";
-  valSb.textContent = state.laneB.over ? "OVERHEAT" : state.laneB.hit ? "LOCKED" : "OPEN";
+  valSa.textContent = state.laneA.over ? "OVERHEAT" : state.laneA.hit ? "ACTIVE" : "OPEN";
+  valSb.textContent = state.laneB.over ? "OVERHEAT" : state.laneB.hit ? "ACTIVE" : "OPEN";
+  valMaster.textContent = state.masterLatched ? "ENGAGED" : (state.laneA.hit || state.laneB.hit) ? "PARTIAL" : "UNLOCKED";
+  valMaster.style.color = state.masterLatched ? "#22c55e" : (state.laneA.hit || state.laneB.hit) ? "#f59e0b" : "#94a3b8";
 }
 
 function animate() {
@@ -230,6 +245,7 @@ bLen.addEventListener("input", (e) => { state.laneB.lenMm = Number(e.target.valu
 document.getElementById("btn-test").addEventListener("click", () => {
   state.laneA.T = T0; state.laneB.T = T0;
   state.laneA.over = false; state.laneB.over = false;
+  state.masterLatched = false;
   state.testing = true;
   statusBanner.className = "status-banner";
 });

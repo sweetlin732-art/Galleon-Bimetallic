@@ -247,8 +247,14 @@ function render() {
     ctx.lineTo(p.x, p.y);
   }
   ctx.closePath();
+  ctx.save();
+  if (topOver) {
+    ctx.shadowColor = "#ff4500";
+    ctx.shadowBlur = 18;
+  }
   ctx.fillStyle = topOver ? "#ef4444" : topMat.color;
   ctx.fill();
+  ctx.restore();
 
   ctx.beginPath();
   for (let i = 0; i <= segments; i++) {
@@ -260,8 +266,14 @@ function render() {
     ctx.lineTo(p.x, p.y);
   }
   ctx.closePath();
+  ctx.save();
+  if (botOver) {
+    ctx.shadowColor = "#ff4500";
+    ctx.shadowBlur = 18;
+  }
   ctx.fillStyle = botOver ? "#ef4444" : botMat.color;
   ctx.fill();
+  ctx.restore();
 
   // Check heat threshold
   if (state.testing && !state.crashed && (topOver || botOver)) {
