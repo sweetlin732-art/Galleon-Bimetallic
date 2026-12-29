@@ -175,6 +175,9 @@ function drawLane(lane, target, originY, label) {
 function render() {
   const lvl = LEVELS[state.levelIdx];
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (typeof drawSunkenGalleonBg === "function") {
+    drawSunkenGalleonBg(ctx, canvas.width, canvas.height, performance.now() * 0.001);
+  }
 
   // Split-lane divider
   ctx.strokeStyle = "#2e3646";

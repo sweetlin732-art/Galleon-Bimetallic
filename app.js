@@ -146,6 +146,9 @@ function render() {
   updateReadouts(phys);
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (typeof drawSunkenGalleonBg === "function") {
+    drawSunkenGalleonBg(ctx, canvas.width, canvas.height, performance.now() * 0.001);
+  }
   drawGrid();
 
   const originX = 120;

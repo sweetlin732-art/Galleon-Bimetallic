@@ -99,6 +99,9 @@ function drawJoint(x, y, color = "#e2e8f0") {
 
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (typeof drawSunkenGalleonBg === "function") {
+    drawSunkenGalleonBg(ctx, canvas.width, canvas.height, performance.now() * 0.001);
+  }
   drawGrid();
 
   const kappa = computeCurvature(state.T);

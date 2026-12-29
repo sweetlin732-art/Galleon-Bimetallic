@@ -248,6 +248,9 @@ function render() {
   const halfThickPx = Math.max(4, state.thickMm * 5);
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (typeof drawSunkenGalleonBg === "function") {
+    drawSunkenGalleonBg(ctx, canvas.width, canvas.height, state.time);
+  }
   drawGrid();
 
   // Clamp wall
