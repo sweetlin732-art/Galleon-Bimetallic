@@ -20,6 +20,7 @@ const state = {
   pivotRatio: 0.35,
   rodMm: 90,
   leverMm: 140,
+  ballastKg: 5,
   cycling: false,
   cycleDir: 1,
 };
@@ -35,11 +36,14 @@ const rodSlider = document.getElementById("rod-slider");
 const rodDisplay = document.getElementById("rod-display");
 const leverSlider = document.getElementById("lever-slider");
 const leverDisplay = document.getElementById("lever-display");
+const ballastSlider = document.getElementById("ballast-slider");
+const ballastDisplay = document.getElementById("ballast-display");
 
 const valTemp = document.getElementById("val-temp");
 const valAngle = document.getElementById("val-angle");
 const valMa = document.getElementById("val-ma");
 const valStroke = document.getElementById("val-stroke");
+const valLoad = document.getElementById("val-load");
 const btnCycle = document.getElementById("btn-cycle");
 
 function computeCurvature(T) {
@@ -129,9 +133,10 @@ function render() {
   const pivotX = ORIGIN_X + ACTUATOR.L * PX_PER_METER + inputArmPx * 0.6;
   const pivotY = ORIGIN_Y - 120;
 
-  // Approximate lever angle from tip vertical displacement
+  // Approximate lever angle from tip vertical displacement, counteracted by cannon ballast sag
   const tipDispPx = ORIGIN_Y - tip.y;
-  const angleRad = Math.atan2(tipDispPx, inputArmPx);
+  const sagPx = state.ballastKg * (1 - state.pivotRatio) * 1.4;
+  const angleRad = Math.atan2(tipDispPx - sagPx, inputArmPx);
   const clampedAngle = Math.max(-0.7, Math.min(0.7, angleRad));
 
   // Input joint on lever (left of pivot)
@@ -174,6 +179,36 @@ function render() {
   drawJoint(pivotX, pivotY, "#f8fafc");
   drawJoint(outX, outY, "#22c55e");
 
+  // Draw Cannon Ballast hanging from output joint
+  if (state.ballastKg > 0) {
+    const ropeLen = 55;
+    const ballR = 8 + state.ballastKg * 0.55;
+    const ballY = outY + ropeLen;
+
+    ctx.beginPath();
+    ctx.moveTo(outX, outY);
+    ctx.lineTo(outX, ballY - ballR);
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(outX, ballY, ballR, 0, Math.PI * 2);
+    ctx.fillStyle = "#334155";
+    ctx.fill();
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(`${state.ballastKg}kg`, outX, ballY + 4);
+    ctx.textAlign = "left";
+  }
+
   // Update readouts
   valTemp.textContent = `${Math.round(state.T)} °C`;
   valAngle.textContent = `${((clampedAngle * 180) / Math.PI).toFixed(1)}°`;
@@ -181,6 +216,7 @@ function render() {
   valMa.textContent = `${ma.toFixed(2)}×`;
   const strokeMm = ((outY - pivotY) / PX_PER_METER) * 1000;
   valStroke.textContent = `${strokeMm >= 0 ? "+" : ""}${strokeMm.toFixed(2)} mm`;
+  valLoad.textContent = `${(state.ballastKg * 9.81).toFixed(1)} N`;
 }
 
 tempSlider.addEventListener("input", (e) => {
@@ -204,6 +240,12 @@ rodSlider.addEventListener("input", (e) => {
 leverSlider.addEventListener("input", (e) => {
   state.leverMm = Number(e.target.value);
   leverDisplay.textContent = `${state.leverMm} mm`;
+  render();
+});
+
+ballastSlider.addEventListener("input", (e) => {
+  state.ballastKg = Number(e.target.value);
+  ballastDisplay.textContent = `${state.ballastKg} kg`;
   render();
 });
 

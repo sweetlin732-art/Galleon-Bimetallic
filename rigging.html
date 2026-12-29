@@ -40,6 +40,10 @@
             <span class="label">Output Stroke</span>
             <span class="value" id="val-stroke">0.00 mm</span>
           </div>
+          <div class="readout">
+            <span class="label">Ballast Load</span>
+            <span class="value" id="val-load">0.0 N</span>
+          </div>
         </div>
       </section>
 
@@ -81,6 +85,14 @@
             <span class="mono" id="lever-display">140 mm</span>
           </div>
           <input type="range" id="lever-slider" min="80" max="200" step="5" value="140" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="ballast-slider">Cannon Ballast (Mass)</label>
+            <span class="mono" id="ballast-display">5 kg</span>
+          </div>
+          <input type="range" id="ballast-slider" min="0" max="25" step="1" value="5" />
         </div>
 
         <div class="formula-box">
